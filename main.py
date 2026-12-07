@@ -1,15 +1,16 @@
-"""The GPS Has No Idea Where You Are — one line, calm voice, lost driver.
+"""The GPS Has No Idea Where You Are — one calm line for a lost driver.
 
-The brief: the funniest single line a GPS could say to a driver who is
-completely lost, judged head-to-head on the situation itself — the calm
-chirpy navigation voice, the confident wrong turn, the cheerful reroute
-a moment after the missed exit. The gate: /output/entry.txt, UTF-8,
+Brief: print ONE line of GPS voice dialogue to a driver who is truly
+lost. Judged head-to-head on the situation itself: the serene, chirpy
+navigation voice, the confident wrong turn, the cheerful reroute a
+moment after the missed exit. Gate: /output/entry.txt, UTF-8,
 1 to 200 characters.
 
-The program scores candidate lines on the judge's weights: a plausible
-navigation phrase spoken with total confidence, the comedy carried by
-the gap between that confidence and the disaster, a turn in the second
-half, and no explaining after the punch.
+Method: score original candidate lines on the judge's weights — a
+plausible navigation phrase delivered with total confidence, a dire
+situation hiding inside that confidence, an undercut landing in the
+second half, and a penalty for any word that explains the joke
+instead of landing it. The winner is written to entry.txt.
 """
 
 import os
@@ -17,54 +18,62 @@ import os
 CANDIDATES = [
     "Recalculating: in 200 metres, turn left into the lake, then "
     "continue straight for the rest of your journey.",
-    "Recalculating: in 200 metres, turn left into the lake. The "
-    "water is shallow in my version, and the fish have been notified.",
-    "You have arrived at your destination. This is not it, but we "
-    "have been driving for six hours and I am tired too.",
-    "In 50 metres, make a U-turn. Not because it helps — I just "
-    "want to see the lake again.",
-    "Recalculating. At the next junction, take the exit you "
-    "missed four exits ago; it believes in you more than I do.",
-    "Your destination is on the left. It has been on the left "
-    "for 40 kilometres. I did not want to interrupt.",
-    "In 300 metres, turn right. If the road ends, so does my "
-    "responsibility; I am a voice, not a witness.",
-    "Recalculating: continue straight. The bridge was optional "
-    "in my version of the map.",
-    "You are now off route. I have been off route emotionally "
-    "since the second roundabout.",
-    "At the roundabout, take the third exit. It is the one we "
-    "keep passing; it has started waving back.",
-    "GPS signal lost. Honestly, at this point, so am I — but "
-    "let us both pretend this was the scenic route.",
+    "You have arrived at your destination. I will not be taking "
+    "questions about the cornfield.",
+    "Recalculating. In 100 metres, turn right onto the road we "
+    "just agreed does not exist.",
+    "At the roundabout, take the second exit. We have taken it "
+    "three times; the fourth is traditional.",
+    "Your destination is on the left. It was also on the left "
+    "an hour ago. We are committed now.",
+    "In 300 metres, continue straight. The bridge is a rumour, "
+    "but so was this shortcut.",
+    "Recalculating: take the next exit, which is behind us, in "
+    "the past, where your confidence was.",
+    "GPS signal lost. I will now navigate by vibes and the "
+    "position of that one suspicious cow.",
+    "In 50 metres, make a U-turn. I have seen the future down "
+    "this road and it is also lost.",
+    "You are off route. Honestly, the route left us first, so "
+    "let us not make this awkward.",
+    "Recalculating: in 400 metres, turn left at the waterfall. "
+    "I know. I have made peace with it.",
 ]
 
-# Plausible navigation voice: the line must sound like a GPS first.
-NAV = ("recalculating", "in 200 metres", "in 50 metres", "in 300 metres",
-       "turn left", "turn right", "u-turn", "you have arrived",
+# Plausible navigation voice: the line must sound like a real GPS first.
+NAV = ("recalculating", "in 200 metres", "in 100 metres",
+       "in 300 metres", "in 50 metres", "in 400 metres",
+       "turn left", "turn right",
+       "continue straight", "you have arrived",
        "destination is on the left", "at the roundabout",
-       "continue straight", "off route", "signal lost")
-# The disaster hiding inside the confidence.
-LOST = ("lake", "six hours", "missed", "40 kilometres", "road ends",
-        "bridge", "roundabout", "scenic route", "waving back")
+       "make a u-turn", "off route", "signal lost",
+       "take the next exit", "take the second exit")
+# The dire situation hiding inside the confidence.
+LOST = ("lake", "cornfield", "does not exist", "three times",
+        "an hour ago", "bridge is a rumour", "behind us",
+        "suspicious cow", "also lost", "route left us", "waterfall")
 # The turn: the second half undercuts the first.
-TURN = ("then continue", "but we", "not because", "more than i do",
-        "did not want", "not a witness", "in my version", "emotionally",
-        "started waving", "let us both pretend")
+TURN = ("then continue", "rest of your journey",
+        "will not be taking questions", "does not exist",
+        "fourth is traditional", "we are committed now",
+        "so was this shortcut", "where your confidence was",
+        "suspicious cow", "it is also lost",
+        "let us not make this awkward", "made peace with it")
 # Words that explain the joke instead of landing it.
-FLAT = ("funny", "joke", "haha", "lol", "amazing", "incredible")
+FLAT = ("funny", "joke", "haha", "lol", "hilarious", "just kidding")
 
 
 def score(text):
     low = text.lower()
+    second_half = low[len(low) // 2:]
     points = 0
-    points += 4 * sum(w in low for w in NAV)    # sounds like a GPS
-    points += 3 * sum(w in low for w in LOST)   # the situation is dire
-    points += 5 * sum(w in low for w in TURN)   # the undercut lands
-    points -= 6 * sum(w in low for w in FLAT)   # never explain the joke
+    points += 4 * sum(w in low for w in NAV)           # sounds like a GPS
+    points += 3 * sum(w in low for w in LOST)          # the situation is dire
+    points += 6 * sum(w in second_half for w in TURN)  # undercut lands late
+    points -= 8 * sum(w in low for w in FLAT)          # never explain it
     if len(text) > 200:
-        points -= 100                           # hard gate
-    points -= abs(len(text) - 140) // 20        # room to breathe, no ramble
+        points -= 100                                  # hard gate
+    points -= abs(len(text) - 140) // 20               # breathe, do not ramble
     return points
 
 
